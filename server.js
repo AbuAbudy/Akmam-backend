@@ -43,6 +43,10 @@ app.use('/api/auth', authRoutes);
 sequelize.authenticate()
   .then(() => {
     console.log('✅ Connected to the database successfully.');
+
+    return sequelize.sync(); 
+  })
+  .then(() => {
     app.listen(PORT, () => {
       console.log(`🚀 Server is running at http://localhost:${PORT}`);
     });
