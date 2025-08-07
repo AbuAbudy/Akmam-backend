@@ -1,56 +1,72 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
-const sequelize = require('./config/database');
+const mongoose = require('mongoose');
 
-// Routes
-const userRoutes = require('./routes/userRoutes');
-const homeRoutes = require('./routes/homeRoutes');
-const aboutRoutes = require('./routes/aboutRoutes');
-const donateRoutes = require('./routes/donateRoutes');
-const volunteerRoutes = require("./routes/volunteerRoutes");
-const projectRoutes = require("./routes/projectRoutes");
-const blogRoutes = require('./routes/blogRoutes');
-const contactRoutes = require('./routes/contactRoutes');
-const authRoutes = require('./routes/authRoutes');
+const mongoAuthRoutes = require('./routes/mongoAuthRoutes');
+const mongoBlogRoutes = require('./routes/mongoBlogRoutes');
+const mongoHomeRoutes = require('./routes/mongoHomeRoutes');
+const mongoAboutRoutes = require('./routes/mongoAboutRoutes');
+const mongoUserRoutes = require('./routes/mongoUserRoutes');
+const mongoDonateRoutes = require('./routes/mongoDonateRoutes');
+const mongoVolunteerRoutes = require('./routes/mongoVolunteerRoutes');
+const mongoProjectRoutes = require('./routes/mongoProjectRoutes');
+const mongoContactRoutes = require('./routes/mongoContactRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
-app.use(cors());
+// ✅ Allow CORS from both Netlify and local frontend
+const allowedOrigins = ['https://akmam.netlify.app', 'http://localhost:5173'];
+
+app.use(cors({
+  origin: function (origin, callback) {
+    // allow requests with no origin like mobile apps or curl
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    } else {
+      return callback(new Error('CORS not allowed from this origin: ' + origin));
+    }
+  },
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  credentials: true,
+}));
+
 app.use(express.json());
 
-// ✅ Serve all static files under public/assets
+// ✅ Serve static files
 app.use('/assets', express.static(path.join(__dirname, 'public/assets')));
 app.use(express.static('public'));
-app.use("/assets/uploads", express.static(path.join(__dirname, "public/assets/uploads")));
+app.use('/assets/uploads', express.static(path.join(__dirname, 'public/assets/uploads')));
 app.use('/assets/uploads', express.static(path.join(__dirname, 'public/uploads')));
 
-// ✅ API Routes
-app.use('/api', userRoutes);
-app.use('/api', homeRoutes);
-app.use('/api', aboutRoutes);
-app.use('/api/donate', donateRoutes);
-app.use('/api/volunteers', volunteerRoutes);
-app.use('/api/projects', projectRoutes);
-app.use('/api/blog', blogRoutes);
-app.use('/api/contact', contactRoutes);
-app.use('/api/auth', authRoutes);
+// ✅ Root route
+app.get('/', (req, res) => {
+  res.send('✅ Akmam backend is running');
+});
 
-// ✅ Test DB connection & start server
-sequelize.authenticate()
-  .then(() => {
-    console.log('✅ Connected to the database successfully.');
+// ✅ API routes
+app.use('/api', mongoBlogRoutes);
+app.use('/api', mongoHomeRoutes);
+app.use('/api', mongoAboutRoutes);
+app.use('/api', mongoUserRoutes);
+app.use('/api/donate', mongoDonateRoutes);
+app.use('/api/volunteers', mongoVolunteerRoutes);
+app.use('/api/projects', mongoProjectRoutes);
+app.use('/api/contact', mongoContactRoutes);
+app.use('/api/auth', mongoAuthRoutes);
 
-    return sequelize.sync(); 
-  })
+// ✅ MongoDB connection
+mongoose.connect(process.env.MONGODB_URI)
   .then(() => {
+    console.log('✅ Connected to MongoDB');
     app.listen(PORT, () => {
-      console.log(`🚀 Server is running at http://localhost:${PORT}`);
+      console.log(`🚀 Server is running at PORT: ${PORT}`);
     });
   })
   .catch((err) => {
-    console.error('❌ Database connection failed:', err);
+    console.error('❌ MongoDB connection failed:', err);
   });
